@@ -1,0 +1,129 @@
+/* 配信用の表示。背景は透明。 */
+html, body {
+  margin: 0;
+  padding: 0;
+  width: 100%;
+  height: 100%;
+  overflow: hidden;
+  background: transparent;
+}
+
+#stage {
+  position: absolute;
+  left: 0;
+  top: 0;
+  width: 1920px;
+  height: 1080px;
+  transform-origin: 0 0;
+  --size: 140px;
+  --y: 40px;
+  --accent-default: #f2c6a0;
+}
+
+/* ---- 1人分の枠 ---- */
+.card {
+  position: absolute;
+  left: 0;
+  bottom: var(--y);
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  transform-origin: 50% 100%;
+  transition: transform 0.55s cubic-bezier(0.3, 1.35, 0.5, 1);
+  will-change: transform;
+  --accent: var(--accent-default);
+}
+.card.instant { transition: none; }
+
+/* 登場・退場のアニメーションは内側の .pop に付ける（位置の移動と重ならないように） */
+.pop {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  transform-origin: 50% 100%;
+  animation: enter 0.62s ease-out both;
+}
+.card.leaving .pop { animation: leave 0.5s ease-in forwards; }
+.card.pushed .pop  { animation: pushed 0.55s ease-in forwards; }
+.card.bump .pop    { animation: bump 0.5s ease-out; }
+
+@keyframes enter {
+  0%   { opacity: 0; transform: translateY(45%) scale(0.3); }
+  55%  { opacity: 1; transform: translateY(-7%) scale(1.07); }
+  78%  { transform: translateY(1%) scale(0.98); }
+  100% { opacity: 1; transform: none; }
+}
+@keyframes leave {
+  0%   { opacity: 1; transform: none; }
+  100% { opacity: 0; transform: translateY(20%) scale(0.85); }
+}
+@keyframes pushed {
+  0%   { opacity: 1; transform: none; }
+  100% { opacity: 0; transform: translateX(-40%) scale(0.8); }
+}
+@keyframes bump {
+  0%   { transform: none; }
+  35%  { transform: translateY(-8%) scale(1.1); }
+  70%  { transform: translateY(1%) scale(0.98); }
+  100% { transform: none; }
+}
+
+/* ---- スタンプ ---- */
+.emote-wrap {
+  position: relative;
+  width: var(--size);
+  height: var(--size);
+}
+.emote {
+  position: relative;
+  z-index: 1;
+  display: block;
+  width: 100%;
+  height: 100%;
+  object-fit: contain;
+  filter: drop-shadow(0 6px 10px rgba(0, 0, 0, 0.35));
+  transform-origin: 50% 88%;
+}
+/* 静止スタンプだけ、ゆっくり揺らす（約1.4回/秒） */
+.is-static .emote { animation: sway 0.72s ease-in-out infinite alternate; }
+.no-sway .is-static .emote { animation: none; }
+@keyframes sway {
+  from { transform: rotate(-6deg); }
+  to   { transform: rotate(6deg); }
+}
+
+/* 登場したときのエフェクト（キラキラ・花・音符）。背景は付けず、粒だけを出す。
+   位置・大きさ・動きは overlay.js で毎回ランダムに決める。 */
+.fx {
+  position: absolute;
+  left: 50%;
+  top: 50%;
+  pointer-events: none;
+  opacity: 0;
+  will-change: transform, opacity;
+}
+.fx svg { display: block; width: 100%; height: 100%; overflow: visible; }
+
+/* ---- 名前（見た目は name-style.css） ---- */
+.name {
+  margin-top: calc(var(--size) * 0.02);
+  max-width: calc(var(--size) * 2.2);
+  font-size: calc(var(--size) * 0.18);
+}
+/* 白い名札のときは、今までどおり少し小さめ・すき間あり */
+.nm-pill .name {
+  margin-top: calc(var(--size) * 0.05);
+  font-size: calc(var(--size) * 0.155);
+}
+
+/* ---- 確認用（&debug=1 のときだけ） ---- */
+#debug {
+  position: fixed;
+  top: 10px;
+  right: 10px;
+  padding: 6px 12px;
+  border-radius: 999px;
+  font: 700 14px/1.2 "Yu Gothic UI", "Meiryo", sans-serif;
+  color: #fff;
+  background: rgba(20, 22, 31, 0.8);
+}

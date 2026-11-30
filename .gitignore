@@ -1,0 +1,7 @@
+# この PC だけのファイル（設定・OBS のアカウント名）は公開しない
+overlay-settings.js
+obs-account.js
+# 配布用 zip や作業用のもの
+dist/
+node_modules/
+.playwright-mcp/

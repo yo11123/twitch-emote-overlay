@@ -1,0 +1,299 @@
+<!doctype html>
+<html lang="ja">
+<head>
+  <meta charset="utf-8">
+  <title>スタンプ連動オーバーレイ — 設定</title>
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <link rel="icon" href="data:,">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=M+PLUS+Rounded+1c:wght@700;800&family=Noto+Sans+JP:wght@400;500;700&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="name-style.css">
+  <link rel="stylesheet" href="settings.css">
+</head>
+<body>
+  <header class="top">
+    <div class="brand">
+      <div>
+        <h1>スタンプ連動オーバーレイ</h1>
+        <p>チャットに流れたスタンプを、送った人の名前つきで配信画面の下に表示します</p>
+      </div>
+    </div>
+    <div id="status" class="status" data-state="idle" role="status" aria-live="polite">
+      <span class="dot"></span><span class="text">チャンネル未設定</span>
+    </div>
+  </header>
+
+  <main class="layout">
+    <!-- 左：設定 -->
+    <section class="settings" aria-label="設定">
+      <div class="card">
+        <h2>チャンネル</h2>
+        <label class="field">
+          <span class="prefix">twitch.tv/</span>
+          <input id="channel" type="text" placeholder="チャンネル名" autocomplete="off" spellcheck="false" aria-label="チャンネル名">
+        </label>
+        <div id="obsAccount" class="obs-account" hidden>
+          <span class="obs-account-text">OBS と連携している Twitch アカウント：<b id="obsAccountName"></b></span>
+          <button type="button" id="useObsAccount" class="btn small">このチャンネルにする</button>
+        </div>
+        <p class="hint">チャンネルの URL を貼っても大丈夫です。<span id="obsAccountHint"></span></p>
+      </div>
+
+      <div class="card">
+        <h2>反応するスタンプ</h2>
+        <div id="targets" class="chips" aria-live="polite"></div>
+        <form id="addForm" class="add-row" autocomplete="off">
+          <input id="emoteInput" type="text" placeholder="スタンプ名を入力して追加" spellcheck="false" aria-label="スタンプ名">
+          <button type="submit" class="btn">追加</button>
+        </form>
+
+        <div class="ana">
+          <div class="ana-head">
+            <h3>チャンネルのスタンプから選ぶ</h3>
+            <span class="spacer"></span>
+            <button type="button" id="reanalyze" class="icon-btn" title="もう一度読み込む" aria-label="もう一度読み込む" hidden>
+              <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M20 12a8 8 0 1 1-2.34-5.66M20 4v5h-5" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/></svg>
+            </button>
+          </div>
+
+          <div class="tabs" id="anaTabs" role="tablist" hidden>
+            <button type="button" role="tab" data-tab="popular">よく使われている<span class="tab-count" id="popCount"></span></button>
+            <button type="button" role="tab" data-tab="channel">チャンネルのオリジナル<span class="tab-count" id="chCount"></span></button>
+          </div>
+
+          <p id="anaStatus" class="ana-status" aria-live="polite" hidden></p>
+          <p id="legend" class="legend" hidden>
+            <span>クリックで追加・もう一度で外す</span>
+            <span><i class="mini orig">★</i>このチャンネルのオリジナル</span>
+            <span><i class="mini anim">動</i>動くスタンプ</span>
+          </p>
+
+          <div id="anaPopular" class="seen-grid ana-grid" role="tabpanel"></div>
+          <div id="anaChannel" role="tabpanel" hidden>
+            <div class="bulk">
+              <button type="button" class="btn small" id="pickAnim">動くスタンプを全部選ぶ</button>
+              <button type="button" class="btn small" id="pickAll">全部選ぶ</button>
+              <button type="button" class="btn small ghost" id="unpickAll">選んだスタンプを全部外す</button>
+            </div>
+            <label class="toggle small anim-only">
+              <input type="checkbox" id="animOnly">
+              <span class="switch" aria-hidden="true"></span>
+              <span>動くスタンプだけ表示</span>
+            </label>
+            <div id="anaGroups"></div>
+          </div>
+
+          <p id="anaEmpty" class="empty">
+            チャンネルを入れると、よく使われているスタンプと、チャンネルのオリジナルスタンプがここに並びます。
+          </p>
+          <p class="hint source">
+            過去のコメントは recent-messages.robotty.de、オリジナルスタンプは api.ivr.fi から読み込みます。どちらもログイン不要で、送るのはチャンネル名だけです。
+          </p>
+        </div>
+      </div>
+
+      <div class="card">
+        <h2>表示</h2>
+
+        <div class="row">
+          <div class="row-head"><span>置き方</span></div>
+          <div class="segmented two" id="area" role="radiogroup" aria-label="置き方">
+            <button type="button" data-area="strip">スタンプの部分だけ<span class="rec">おすすめ</span></button>
+            <button type="button" data-area="screen">画面全体</button>
+          </div>
+          <p id="areaHint" class="hint"></p>
+        </div>
+
+        <div class="row">
+          <div class="row-head"><span>同時に並ぶ人数</span><span class="val" id="maxVal"></span></div>
+          <div class="segmented" id="max" role="radiogroup" aria-label="同時に並ぶ人数">
+            <button type="button" data-v="1">1</button><button type="button" data-v="2">2</button><button type="button" data-v="3">3</button>
+            <button type="button" data-v="4">4</button><button type="button" data-v="5">5</button><button type="button" data-v="6">6</button>
+          </div>
+        </div>
+
+        <div class="row">
+          <div class="row-head"><label for="sec">1人あたりの表示時間</label><span class="val" id="secVal"></span></div>
+          <input type="range" id="sec" min="3" max="60" step="1">
+        </div>
+
+        <div class="row">
+          <div class="row-head"><label for="size">最新の人の大きさ</label><span class="val" id="sizeVal"></span></div>
+          <input type="range" id="size" min="80" max="260" step="2">
+        </div>
+
+        <div class="row">
+          <div class="row-head"><label for="shrink">ひとつ前の人の大きさ</label><span class="val" id="shrinkVal"></span></div>
+          <input type="range" id="shrink" min="0.6" max="1" step="0.01">
+        </div>
+
+        <div id="screenOnly">
+          <div class="row">
+            <div class="row-head"><label for="x">並びの真ん中の横位置</label><span class="val" id="xVal"></span></div>
+            <input type="range" id="x" min="5" max="95" step="1">
+            <div class="scale-labels"><span>左</span><span>中央</span><span>右</span></div>
+          </div>
+
+          <div class="row">
+            <div class="row-head"><label for="y">画面下からの高さ</label><span class="val" id="yVal"></span></div>
+            <input type="range" id="y" min="0" max="400" step="2">
+          </div>
+        </div>
+
+        <label class="toggle">
+          <input type="checkbox" id="sway">
+          <span class="switch" aria-hidden="true"></span>
+          <span>動かないスタンプは、ゆらゆら揺らす</span>
+        </label>
+      </div>
+
+      <div class="card">
+        <h2>名前の見た目</h2>
+
+        <div class="row-head"><span>フォント</span></div>
+        <div id="fonts" class="font-grid" role="radiogroup" aria-label="名前のフォント"></div>
+        <div id="customFont" class="custom-font" hidden>
+          <input id="fontname" type="text" placeholder="PC に入っているフォント名　例: あんずもじ" spellcheck="false" aria-label="PC に入っているフォントの名前">
+          <p id="fontCheck" class="hint"></p>
+        </div>
+
+        <div class="row-head plate-head"><span>名前の背景</span></div>
+        <div class="segmented two plate" id="plate" role="radiogroup" aria-label="名前の背景">
+          <button type="button" data-plate="clear">文字だけ</button>
+          <button type="button" data-plate="pill">白い名札</button>
+        </div>
+
+        <label class="toggle">
+          <input type="checkbox" id="crayon">
+          <span class="switch" aria-hidden="true"></span>
+          <span>クレヨンで書いたように、かすれさせる</span>
+        </label>
+        <label class="toggle">
+          <input type="checkbox" id="color">
+          <span class="switch" aria-hidden="true"></span>
+          <span id="colorLabel">文字をチャットの名前の色にする</span>
+        </label>
+      </div>
+
+      <div class="card">
+        <h2>反応しないユーザー</h2>
+        <textarea id="ignore" rows="2" spellcheck="false" aria-label="反応しないユーザー"></textarea>
+        <p class="hint">Bot などのログイン名を、カンマで区切って入れます。</p>
+      </div>
+    </section>
+
+    <!-- 右：プレビューと URL -->
+    <section class="preview-col" aria-label="プレビュー">
+      <div class="card">
+        <div class="preview-head">
+          <h2>プレビュー</h2>
+          <div class="bg-switch" role="radiogroup" aria-label="プレビューの背景">
+            <button type="button" data-bg="stage" class="on">配信風</button>
+            <button type="button" data-bg="dark">暗い</button>
+            <button type="button" data-bg="light">明るい</button>
+            <button type="button" data-bg="checker">透明</button>
+          </div>
+        </div>
+        <div id="screen" class="screen bg-stage">
+          <iframe id="frame" title="オーバーレイのプレビュー"></iframe>
+          <div id="stripLabel" class="strip-label" hidden></div>
+          <!-- 接続の状態（プレビューの上に重ねるだけで、配信画面には出ない） -->
+          <div id="live" class="live" data-state="idle" aria-live="polite">
+            <span class="live-dot"></span><span class="live-text">チャンネルをつなぐと、送られたスタンプがここに出ます</span>
+          </div>
+          <button type="button" id="fullscreen" class="screen-btn" title="大きく表示。Esc で戻ります" aria-label="プレビューを大きく表示">
+            <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 9V4h5M20 9V4h-5M4 15v5h5M20 15v5h-5" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/></svg>
+          </button>
+        </div>
+
+        <div class="react-row">
+          <span class="react-label">プレビューで反応するスタンプ</span>
+          <div class="segmented two" id="previewMode" role="radiogroup" aria-label="プレビューで反応するスタンプ">
+            <button type="button" data-mode="targets">選んだスタンプだけ</button>
+            <button type="button" data-mode="all">チャットのすべてのスタンプ</button>
+          </div>
+        </div>
+        <p id="modeHint" class="hint mode-hint"></p>
+
+        <div class="test-buttons">
+          <span class="test-label">テスト</span>
+          <button type="button" class="btn" data-act="one">1人送ってみる</button>
+          <button type="button" class="btn" data-act="four">4人つづけて</button>
+          <button type="button" class="btn" data-act="same">いちばん古い人がもう一度</button>
+          <button type="button" class="btn ghost" data-act="clear">消す</button>
+        </div>
+
+        <div class="feed-head">
+          <h3>いまのチャット</h3>
+          <span class="hint">届いたスタンプと、プレビューに出たか</span>
+        </div>
+        <ul id="feed" class="feed" aria-live="polite"></ul>
+        <p id="feedEmpty" class="empty">
+          チャンネルにつなぐと、届いたスタンプがここに流れます。<br>
+          自分のチャットで送ってみると、出方を確かめられます。
+        </p>
+      </div>
+
+      <div class="card url-card">
+        <h2>OBS に表示する</h2>
+        <div id="urlWarn" class="warn" hidden></div>
+
+        <div id="sync" class="sync" data-state="off">
+          <span class="sync-icon" aria-hidden="true"></span>
+          <div class="sync-body">
+            <b id="syncTitle"></b>
+            <span id="syncSub"></span>
+          </div>
+          <button type="button" id="syncBtn" class="btn primary"></button>
+        </div>
+
+        <h3 class="steps-title">OBS のブラウザソースに入れる値</h3>
+        <div class="obs-values">
+          <span class="k">URL</span>
+          <div class="v">
+            <div class="url-row">
+              <input id="url" type="text" readonly aria-label="OBS に貼る URL">
+              <button type="button" id="copy" class="btn">コピー</button>
+            </div>
+            <span id="urlNote" class="hint step-note"></span>
+          </div>
+          <span class="k">幅・高さ</span>
+          <div class="v"><b id="obsW">1920</b> × <b id="obsH">1080</b></div>
+          <span class="k">フレームレート</span>
+          <div class="v">カスタムにして <b>60</b></div>
+          <span class="k">ローカルファイル</span>
+          <div class="v">チェックしない</div>
+        </div>
+        <p class="hint obs-after">追加したら、ソースを右クリック → 変形 → 変形をリセット。<span id="dragStep">帯は好きな場所へ動かせます。</span></p>
+        <p class="hint">ぼやけないよう、OBS では拡大や縮小をしないでください。大きさは「表示」で変えます。</p>
+        <details>
+          <summary>前の URL から設定を読み込む</summary>
+          <div class="url-row">
+            <input id="importUrl" type="text" placeholder="file:///…/overlay.html?channel=…" spellcheck="false" aria-label="読み込む URL">
+            <button type="button" id="import" class="btn">読み込む</button>
+          </div>
+        </details>
+        <p id="appSource" class="hint app-source"></p>
+      </div>
+    </section>
+  </main>
+
+  <div id="toast" class="toast" role="status" aria-live="polite"></div>
+
+  <script>
+    // この PC のファイルの場所。入口（../settings.html）から開いたときは入口が決める。直接開いたときは1つ上のフォルダ
+    window.__dataBase = window.__dataBase || new URL('../', location.href).href;
+    // この PC にあれば読み込む：前回の設定（overlay-settings.js）と、OBS と連携しているアカウント（obs-account.js）
+    window.__overlaySettings = function (q) { window.__savedOverlaySettings = q; };
+    window.__obsAccount = function (a) { window.__obsAccountInfo = a; };
+  </script>
+  <script data-local src="../overlay-settings.js"></script>
+  <script data-local src="../obs-account.js"></script>
+  <script src="twitch-chat.js"></script>
+  <script src="config.js"></script>
+  <script src="channel-info.js"></script>
+  <script src="name-style.js"></script>
+  <script src="settings.js"></script>
+</body>
+</html>

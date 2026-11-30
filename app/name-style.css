@@ -1,0 +1,54 @@
+/* 名前の見た目（overlay.html と settings.html の見本で共通） */
+
+.nm {
+  display: inline-grid;
+  grid-template-columns: minmax(0, 1fr);
+  max-width: 100%;
+  box-sizing: border-box;
+  font-family: var(--nm-font, "Yusei Magic", "Yu Gothic UI", "Meiryo", sans-serif);
+  font-weight: var(--nm-weight, 400);
+  line-height: 1.25;
+  letter-spacing: 0.02em;
+  --nm-o: #fffaf2;   /* 縁どりの色 */
+}
+/* 縁どり用と色用の2枚を同じ場所に重ねる */
+.nm > span {
+  grid-area: 1 / 1;
+  padding: 0.16em 0.32em 0.2em;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.nm-fill {
+  color: var(--nm-ink, #5b4636);
+  -webkit-text-stroke: var(--nm-bold, 0) var(--nm-ink, #5b4636);   /* 細いフォントを少し太らせる */
+}
+
+/* 透明（文字だけ）：白い縁どり＋やわらかい影 */
+.nm-ol {
+  color: transparent;
+  text-shadow:
+    0.12em 0 0 var(--nm-o), 0.111em 0.046em 0 var(--nm-o), 0.085em 0.085em 0 var(--nm-o), 0.046em 0.111em 0 var(--nm-o),
+    0 0.12em 0 var(--nm-o), -0.046em 0.111em 0 var(--nm-o), -0.085em 0.085em 0 var(--nm-o), -0.111em 0.046em 0 var(--nm-o),
+    -0.12em 0 0 var(--nm-o), -0.111em -0.046em 0 var(--nm-o), -0.085em -0.085em 0 var(--nm-o), -0.046em -0.111em 0 var(--nm-o),
+    0 -0.12em 0 var(--nm-o), 0.046em -0.111em 0 var(--nm-o), 0.085em -0.085em 0 var(--nm-o), 0.111em -0.046em 0 var(--nm-o),
+    0.06em 0 0 var(--nm-o), -0.06em 0 0 var(--nm-o), 0 0.06em 0 var(--nm-o), 0 -0.06em 0 var(--nm-o),
+    0.042em 0.042em 0 var(--nm-o), -0.042em 0.042em 0 var(--nm-o), 0.042em -0.042em 0 var(--nm-o), -0.042em -0.042em 0 var(--nm-o),
+    0 0.07em 0.16em rgba(0, 0, 0, 0.35);
+}
+
+/* クレヨンのかすれ */
+.nm-crayon .nm-ol { filter: url(#nm-rough); }
+.nm-crayon .nm-fill { filter: url(#nm-crayon); }
+
+/* 白い名札 */
+.nm-pill .nm {
+  background: rgba(255, 251, 244, 0.97);
+  border-radius: 999px;
+  box-shadow:
+    0 0 0 0.14em var(--accent, #f2c6a0),
+    0 0.2em 0.5em rgba(0, 0, 0, 0.3);
+}
+.nm-pill .nm-ol { display: none; }
+.nm-pill .nm > span { padding: 0.14em 0.85em 0.2em; }
+.nm-pill .nm-fill { color: #4a382c; -webkit-text-stroke-color: #4a382c; }
