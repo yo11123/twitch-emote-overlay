@@ -65,6 +65,7 @@
     renderUrl();
     renderMode();
     renderArea();
+    renderCool();
     scheduleWrite();
     clearTimeout(saveTimer);
     saveTimer = setTimeout(save, 250);
@@ -490,6 +491,7 @@
 
   var SLIDERS = [
     { id: 'sec', fmt: function (v) { return v + ' 秒'; } },
+    { id: 'cool', fmt: function (v) { return v ? v + ' 秒' : 'なし'; } },
     { id: 'size', fmt: function (v) { return v + ' px'; } },
     { id: 'shrink', fmt: function (v) { return Math.round(v * 100) + ' %'; } },
     { id: 'x', fmt: function (v) { return v === 50 ? '中央' : (v < 50 ? '左 ' + (50 - v) : '右 ' + (v - 50)); } },
@@ -510,6 +512,12 @@
       changed();
     });
   });
+
+  function renderCool() {
+    $('#coolHint').textContent = cfg.cool
+      ? '間隔のあいだに同じ人が送ったスタンプは出しません。ほかの人はすぐ出ます。'
+      : '同じ人が続けて送ると、そのたびに出ます。';
+  }
 
   $$('#max button').forEach(function (b) {
     b.addEventListener('click', function () {
@@ -725,7 +733,7 @@
     side.className = 'feed-side';
     var badge = document.createElement('span');
     badge.className = 'badge' + (d.result === 'shown' ? ' shown' : '');
-    badge.textContent = d.result === 'shown' ? 'プレビューに表示' : d.result === 'ignored' ? '無視するユーザー' : '選んだスタンプ以外';
+    badge.textContent = d.result === 'shown' ? 'プレビューに表示' : d.result === 'ignored' ? '無視するユーザー' : d.result === 'cooldown' ? '間隔待ち' : '選んだスタンプ以外';
     side.appendChild(badge);
     if (d.result === 'other' && !hasTarget(em)) {
       var add = document.createElement('button');
@@ -794,6 +802,7 @@
     if (d.type === 'teo:ready') { frameReady = true; pushConfig(); }
     else if (d.type === 'teo:status') setStatus(d.state, d.detail);
     else if (d.type === 'teo:chat') { onLiveChat(d); addFeed(d); }
+    else if (d.type === 'teo:waiting') toast(d.name + ' は間隔待ちです。あと ' + d.sec + ' 秒で出せます');
   });
 
   /* ---------- 置き方（スタンプの部分だけ／画面全体） ---------- */
@@ -1145,6 +1154,7 @@
     renderMode();
     renderFonts();
     renderArea();
+    renderCool();
     renderObsAccount();
   }
 

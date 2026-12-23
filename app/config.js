@@ -12,6 +12,7 @@
     emotes: [],          // [{ name: 'chan3Hello', id: 'emotesv2_...' }]（id は分かるときだけ）
     max: 4,              // 同時に並ぶ最大人数
     sec: 10,             // 1人あたりの表示秒数
+    cool: 0,             // 同じ人が次に出るまでの間隔(秒)。0 なら送るたびに出す
     size: 140,           // 最新の人のスタンプの大きさ(px, 1920x1080 基準)
     shrink: 0.82,        // 1つ古くなるごとの縮小率
     x: 50,               // 並びの真ん中の横位置(画面幅の%。画面全体のとき)
@@ -50,6 +51,7 @@
       emotes: emotes,
       max: Math.round(num('max', DEFAULTS.max, 1, 8)),
       sec: num('sec', DEFAULTS.sec, 2, 120),
+      cool: num('cool', DEFAULTS.cool, 0, 600),
       size: Math.round(num('size', DEFAULTS.size, 48, 400)),
       shrink: num('shrink', DEFAULTS.shrink, 0.5, 1),
       x: num('x', DEFAULTS.x, 0, 100),
@@ -81,6 +83,7 @@
     parts.push('emotes=' + enc((cfg.emotes || []).map(function (e) { return e.id ? e.name + ':' + e.id : e.name; }).join(',')));
     if (cfg.max !== DEFAULTS.max) parts.push('max=' + cfg.max);
     if (cfg.sec !== DEFAULTS.sec) parts.push('sec=' + cfg.sec);
+    if (cfg.cool) parts.push('cool=' + cfg.cool);
     if (cfg.size !== DEFAULTS.size) parts.push('size=' + cfg.size);
     if (cfg.shrink !== DEFAULTS.shrink) parts.push('shrink=' + cfg.shrink);
     if (cfg.x !== DEFAULTS.x) parts.push('x=' + cfg.x);

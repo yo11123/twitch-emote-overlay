@@ -12,7 +12,7 @@ import subprocess
 import sys
 
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
-TRAILER = 'Co-Authored-By: Claude Opus 5.5 <noreply@anthropic.com>'
+TRAILER = 'Co-Authored-By: Claude Opus 5.6 <noreply@anthropic.com>'
 
 
 def run(cmd):

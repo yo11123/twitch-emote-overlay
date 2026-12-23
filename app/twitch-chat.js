@@ -150,6 +150,23 @@
     return null;
   }
 
+  // 同じ人が続けて送ったときの間隔。前に出てから sec 秒たつまでは出さない
+  function Cooldown() { this.last = new Map(); }
+  // あと何ミリ秒待つか（0 なら出してよい）
+  Cooldown.prototype.remaining = function (key, sec, now) {
+    if (!(sec > 0) || !this.last.has(key)) return 0;
+    return Math.max(0, this.last.get(key) + sec * 1000 - now);
+  };
+  Cooldown.prototype.mark = function (key, now) {
+    this.last.delete(key);
+    this.last.set(key, now);
+    // 長い配信でたまり続けないよう、古い人（設定できる最長の 10 分より前）から忘れる
+    var it = this.last.entries(), e = it.next();
+    while (!e.done && now - e.value[1] > 600000) { this.last.delete(e.value[0]); e = it.next(); }
+  };
+  Cooldown.prototype.forget = function (key) { this.last.delete(key); };
+  Cooldown.prototype.clear = function () { this.last.clear(); };
+
   function emoteUrl(id, kind, scale) {
     return 'https://static-cdn.jtvnw.net/emoticons/v2/' + encodeURIComponent(id) + '/' +
       (kind || 'default') + '/dark/' + (scale || '3.0');
@@ -318,6 +335,7 @@
     parseEmotes: parseEmotes,
     toChatMessage: toChatMessage,
     pickEmote: pickEmote,
+    Cooldown: Cooldown,
     emoteUrl: emoteUrl,
     normalizeChannel: normalizeChannel,
     Client: Client

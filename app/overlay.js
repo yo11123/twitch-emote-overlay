@@ -24,6 +24,7 @@
   var cards = [];   // 表示中の枠（新しい順）
   var queue = [];
   var lastShow = 0;
+  var cooldown = new TC.Cooldown();   // 同じ人の間隔
   var pumping = false;
   var client = null;
 
@@ -360,6 +361,7 @@
   }
 
   function show(ev, img) {
+    cooldown.mark(ev.key, Date.now());   // 間隔は、実際に出た時から数える
     var existing = null;
     for (var i = 0; i < cards.length; i++) if (cards[i].key === ev.key) existing = cards[i];
 
@@ -390,10 +392,11 @@
   /* ---------- 待ち行列（一斉に来ても順番に） ---------- */
 
   function enqueue(ev) {
+    cooldown.mark(ev.key, Date.now());   // 順番待ちのあいだに送られた分も止める
     ev.ready = loadEmote(ev.emote);
     for (var i = queue.length - 1; i >= 0; i--) if (queue[i].key === ev.key) queue.splice(i, 1);
     queue.push(ev);
-    while (queue.length > QUEUE_LIMIT) queue.shift();
+    while (queue.length > QUEUE_LIMIT) cooldown.forget(queue.shift().key);   // 出せなかった人は待たせない
     pump();
   }
 
@@ -422,6 +425,8 @@
     if (!m.emotes.length) return;
     var ignored = ignoreSet.has(m.login);
     var em = ignored ? null : TC.pickEmote(m.emotes, targets);
+    var key = m.login || m.displayName;
+    var waiting = !!em && cooldown.remaining(key, cfg.cool, Date.now()) > 0;
     // 設定画面のプレビューでは「誰が・どのスタンプを送り・表示したか」を知らせる
     if (inFrame) {
       post({
@@ -431,12 +436,12 @@
         color: m.color,
         emotes: m.emotes.map(function (e) { return { id: e.id, name: e.name }; }),
         picked: em ? { id: em.id, name: em.name } : null,
-        result: ignored ? 'ignored' : em ? 'shown' : 'other'
+        result: ignored ? 'ignored' : waiting ? 'cooldown' : em ? 'shown' : 'other'
       });
     }
-    if (!em) return;
+    if (!em || waiting) return;
     enqueue({
-      key: m.login || m.displayName,
+      key: key,
       msgId: m.id,
       displayName: m.displayName,
       color: m.color,
@@ -531,10 +536,16 @@
     });
   }
 
-  function testSameAgain() {
+  // checkCooldown: 本物のチャットと同じく、間隔のあいだは出さない（設定画面のテストボタン用）
+  function testSameAgain(checkCooldown) {
     if (!cards.length) { testPerson(); return; }
     // 一番古い人がもう一度送ったことにする（最新の位置へ戻る動きが分かりやすい）
     var c = cards[cards.length - 1];
+    var left = checkCooldown ? cooldown.remaining(c.key, cfg.cool, Date.now()) : 0;
+    if (left > 0) {
+      post({ type: 'teo:waiting', name: c.displayName, sec: Math.ceil(left / 1000) });
+      return;
+    }
     var p = DEMO_PEOPLE.filter(function (d) { return 'demo:' + d.name === c.key; })[0];
     if (p) testPerson(p);
     else enqueue({ key: c.key, msgId: '', displayName: c.displayName, color: c.color, emote: demoEmote() });
@@ -561,10 +572,11 @@
         for (var i = 0; i < (d.count || 1); i++) testPerson();
         break;
       case 'teo:same':
-        testSameAgain();
+        testSameAgain(true);
         break;
       case 'teo:clear':
         queue = [];
+        cooldown.clear();
         cards.slice().forEach(function (c) { removeCard(c, 'leaving'); });
         break;
       default:

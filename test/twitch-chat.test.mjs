@@ -143,6 +143,31 @@ test('設定 ⇔ URL の往復', () => {
   assert.equal(d, '?channel=a&emotes=x');
 });
 
+test('同じ人の間隔：前に出てから指定の秒数がたつまで待つ', () => {
+  const c = new TC.Cooldown();
+  assert.equal(c.remaining('a', 10, 1000), 0);        // まだ出ていない人は待たない
+  c.mark('a', 1000);
+  assert.equal(c.remaining('a', 10, 1000), 10000);
+  assert.equal(c.remaining('a', 10, 10999), 1);
+  assert.equal(c.remaining('a', 10, 11000), 0);       // ちょうど 10 秒で出せる
+  assert.equal(c.remaining('b', 10, 2000), 0);        // ほかの人には影響しない
+  assert.equal(c.remaining('a', 0, 1001), 0);         // 間隔なしなら、いつでも出せる
+  c.forget('a');
+  assert.equal(c.remaining('a', 10, 1001), 0);
+  // 古い人は忘れて、たまり続けない
+  for (let i = 0; i < 50; i++) c.mark('u' + i, 1000);
+  c.mark('new', 1000 + 600001);
+  assert.equal(c.last.size, 1);
+});
+
+test('間隔の設定 ⇔ URL', () => {
+  assert.equal(CFG.parseConfig('').cool, 0);
+  assert.ok(!CFG.buildQuery(CFG.parseConfig('?channel=a')).includes('cool'));
+  assert.equal(CFG.parseConfig(CFG.buildQuery(CFG.parseConfig('?channel=a&cool=25'))).cool, 25);
+  assert.equal(CFG.parseConfig('?cool=-5').cool, 0);
+  assert.equal(CFG.parseConfig('?cool=9999').cool, 600);
+});
+
 test('Client: 接続手順・PING 応答・ROOMSTATE で接続済み・メッセージ受信', async () => {
   const sent = [];
   let sock;
